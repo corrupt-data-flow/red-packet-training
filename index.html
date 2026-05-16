@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抢红包手速训练</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;user-select:none;}
+        body{
+            width:100vw;height:100vh;
+            background:#ff3333;
+            display:flex;flex-direction:column;
+            align-items:center;justify-content:center;
+            overflow:hidden;
+        }
+        .version{
+            position: absolute;
+            top: 20px;
+            color: #fff;
+            font-size: 16px;
+        }
+        .author{
+            margin-bottom:15px;
+            color:#fff;
+            font-size:18px;
+        }
+        .info{
+            font-size:28px;color:#fff;
+            margin-bottom:10px;font-weight:bold;
+        }
+        .countdown{
+            font-size:36px;
+            color:#fff;
+            font-weight:bold;
+            margin-bottom:20px;
+        }
+        .readyTip{
+            font-size:60px;
+            color:#fff;
+            font-weight:bold;
+            height:80px;
+            line-height:80px;
+        }
+        .redpack{
+            width:160px;height:200px;
+            background:#d81e06;
+            border-radius:15px;
+            display:flex;align-items:center;
+            justify-content:center;color:#fff;
+            font-size:32px;font-weight:bold;
+            box-shadow:0 0 30px #ff0000;
+            cursor:pointer;display:none;
+            pointer-events: none;
+        }
+        .redpack.active{
+            pointer-events: auto;
+        }
+        .redpack:active{transform:scale(0.9);}
+        .startBtn{
+            padding:12px 35px;font-size:20px;
+            border:none;border-radius:8px;
+            background:#fff;color:#d81e06;
+            cursor:pointer;font-weight:bold;
+        }
+        .tipText{
+            margin-top:25px;font-size:22px;color:#fff;
+        }
+        .popBox{
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .popInner{
+            width: 260px;
+            height: 180px;
+            background: #fff;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .openTwo{
+            padding:10px 30px;
+            font-size:20px;
+            background:#ff2c2c;
+            color:#fff;
+            border:none;
+            border-radius:8px;
+            cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="version">版本号：V1.0</div>
+    <div class="author">作者：不爱肝的138</div>
+    <div class="info">当前等级：<span id="levelText">1</span></div>
+    <div class="readyTip" id="readyNum"></div>
+    <div class="countdown">剩余时间：<span id="timeNum">0</span> 秒</div>
+    <div class="redpack" id="redBox">开红包</div>
+    <button class="startBtn" id="startBtn">开始训练</button>
+    <div class="tipText" id="tip"></div>
+
+    <div class="popBox" id="popWin">
+        <div class="popInner">
+            <p style="font-size:18px;margin-bottom:20px;">点击再次开启红包</p>
+            <button class="openTwo" id="twoOpen">立即开启</button>
+        </div>
+    </div>
+
+<script>
+const levelTime = [10000,5000,4000,1000,200];
+let nowLevel = 1;
+let timer = null;
+let countTimer = null;
+let canClick = false;
+let totalTime = 0;
+let remainTime = 0;
+
+const redBox = document.getElementById('redBox');
+const startBtn = document.getElementById('startBtn');
+const levelText = document.getElementById('levelText');
+const tip = document.getElementById('tip');
+const timeNum = document.getElementById('timeNum');
+const readyNum = document.getElementById('readyNum');
+const popWin = document.getElementById('popWin');
+const twoOpen = document.getElementById('twoOpen');
+
+startBtn.onclick = function(){
+    startGame();
+}
+
+function startGame(){
+    tip.innerText = '';
+    startBtn.style.display = 'none';
+    redBox.style.display = 'none';
+    readyNum.innerText = "";
+    canClick = false;
+    popWin.style.display = 'none'; // 开局强制关闭弹窗
+
+    let num = 3;
+    readyNum.innerText = num;
+    let readyTimer = setInterval(()=>{
+        num--;
+        if(num > 0){
+            readyNum.innerText = num;
+        }else if(num === 0){
+            readyNum.innerText = "开始！";
+        }else{
+            clearInterval(readyTimer);
+            readyNum.innerText = "";
+            openRedBag();
+        }
+    },1000)
+}
+
+function openRedBag(){
+    redBox.style.display = 'flex';
+    redBox.classList.remove('active');
+    totalTime = levelTime[nowLevel-1];
+    remainTime = totalTime / 1000;
+    timeNum.innerText = remainTime.toFixed(1);
+
+    countTimer = setInterval(()=>{
+        remainTime -= 0.1;
+        if(remainTime <= 0) remainTime = 0;
+        timeNum.innerText = remainTime.toFixed(1);
+    },100);
+
+    setTimeout(()=>{
+        canClick = true;
+        redBox.classList.add('active');
+    },50);
+
+    timer = setTimeout(()=>{
+        endCount();
+        popWin.style.display = 'none'; // 超时关闭弹窗
+        if(canClick){
+            canClick = false;
+            redBox.style.display = 'none';
+            tip.innerText = '超时！红包飞走了，重新开始';
+            nowLevel = 1;
+            levelText.innerText = nowLevel;
+            startBtn.style.display = 'block';
+        }
+    },totalTime)
+}
+
+function endCount(){
+    clearTimeout(timer);
+    clearInterval(countTimer);
+}
+
+redBox.onclick = function(){
+    if(!canClick)return;
+    popWin.style.display = 'flex';
+}
+
+twoOpen.onclick = function(){
+    popWin.style.display = 'none';
+    endCount();
+    canClick = false;
+    redBox.style.display = 'none';
+
+    if(nowLevel < 5){
+        nowLevel++;
+        levelText.innerText = nowLevel;
+        tip.innerText = `通关成功！进入第${nowLevel}级`;
+        setTimeout(startGame,1200);
+    }else{
+        tip.innerText = '恭喜通关全部等级，手速无敌！';
+        nowLevel = 1;
+        levelText.innerText = nowLevel;
+        startBtn.style.display = 'block';
+    }
+}
+</script>
+</body>
+</html>
